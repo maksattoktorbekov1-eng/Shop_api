@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     'common',
     'rest_framework_simplejwt',
     'querycount',
+    'django_redis',
 ]
 
 
@@ -144,3 +145,14 @@ SIMPLE_JWT = {
 "BLACKLIST_AFTER_ROTATION": False,
 "UPDATE_LAST_LOGIN": False,
 "TOKEN_OBTAIN_PAIR_SERIALIZER": 'users.serializers.MyTokenObtainPairSerializer',}
+
+CACHES = {
+    'default':{
+        "BACKEND": 'django_redis.cache.RedisCache',
+        "LOCATION": 'redis://127.0.0.1:6379/5',
+        "OPTIONS":{
+            "CLIENT_CLASS":'django_redis.client.DefaultClient'
+
+        }
+    }
+}

@@ -19,6 +19,8 @@ from .serializers import (
 )
 from common.validators import IsAdultValidator
 from rest_framework.viewsets import ModelViewSet
+from django.core.cache import cache
+
 PAGE_SIZE = 5
 
 
@@ -97,12 +99,26 @@ class ProductListCreateAPIView(ListCreateAPIView):
                         status=status.HTTP_201_CREATED)
 
 
-class ProductDetailAPIView(RetrieveUpdateDestroyAPIView):
-    queryset = Product.objects.select_related('category').all()
-    serializer_class = ProductSerializer
-    lookup_field = 'id'
+    def get(self, request, *args, **kwargs):
+        cached_data = cache.get("list_of_product")
+        if cached_data:
+            print("loaded from Redis")
+            return Response(data=cached_data, status=status.HTTP_200_OK)
+        print("loaded from Postgres")
+        response = super().get(self, request, *args, **kwargs)
+        if response.data.get("total", 0) > 0:
+            cache.set("list_of_product", response.data, timeout=300)
+        return response
 
-    def put(self, request, *args, **kwargs):
+class ProductDetailAPIView(RetrieveUpdateDestroyAPIView):
+          queryset = Product.objects.select_related('category').all()
+          serializer_class = ProductSerializer
+          lookup_field = 'id'
+
+
+
+
+def put(self, request, *args, **kwargs):
         product = self.get_object()
         serializer = ProductValidateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
